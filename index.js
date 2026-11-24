@@ -305,6 +305,18 @@ const roon = new RoonApi({
     email:               'tymur@smyr.dev',
     website:             'https://github.com/godlyfast/roon-mpris',
 
+    moo_onerror: function(connection) {
+        // The SDK skips onclose when the WebSocket never opened. Remove only
+        // that failed attempt so discovery can act on the next announcement.
+        if (connection.transport._isonopencalled) return;
+        for (const [id, attempt] of Object.entries(roon._sood_conns)) {
+            if (attempt === connection) {
+                delete roon._sood_conns[id];
+                break;
+            }
+        }
+    },
+
     core_paired: function(core_) {
         core = core_;
         clearTimeout(healTimer);
@@ -411,21 +423,13 @@ const roon = new RoonApi({
 
         core = undefined;
 
-        // Self-heal: a pre-open connect failure poisons roon._sood_conns
-        // (transport onclose is skipped when open never ran), so every later
-        // SOOD announce for that core id is ignored. If still unpaired after
-        // 60s, purge all SOOD connections and restart discovery.
-        clearTimeout(healTimer);
-        healTimer = setTimeout(() => {
-            if (core) return;
-            const conns = roon._sood_conns || {};
-            for (const id of Object.keys(conns)) {
-                try { conns[id].transport.close(); } catch (e) {}
-                delete conns[id];
-            }
-            try { roon.stop_discovery(); } catch (e) {}
-            roon.start_discovery();
-        }, 60000);
+        // Preserve the discovery fallback after a direct connection is lost.
+        if (argv.host) {
+            clearTimeout(healTimer);
+            healTimer = setTimeout(() => {
+                if (!core) roon.start_discovery();
+            }, 60000);
+        }
     },
 });
 

@@ -93,11 +93,16 @@ playerctl -p roon_Living_Room position
 - Roon uses UDP multicast which may be blocked on some networks
 - Use `--host <IP>` to connect directly to your Roon Core
 - Find Core IP in Roon app: Settings → About
+- After a temporary network outage, autodiscovery resumes as soon as it can reach the Core again. Check for the zones with `playerctl -l`.
 
 **Extension not appearing in Roon?**
 - Ensure the bridge is running and connected
 - Check terminal output for "Creating MPRIS player for zone:"
 - Try restarting both the bridge and Roon
+
+## Testing
+
+From the source checkout, run `npm test` on Linux with `dbus-daemon` and `playerctl` installed. The reconnect test uses a loopback Core and a private session bus.
 
 ## Credits
 
